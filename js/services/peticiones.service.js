@@ -168,8 +168,10 @@
     if (!peticion || peticion.rbac_cancelado) return false;
     const modulo = peticion.origen_peticion === 'coordinador' ? 'Peticiones de Coordinadores' : 'Peticiones';
     const usuario = usuarioActual();
-    if (global.ETRbac?.normal?.(usuario?.rol) === 'tecnico' &&
-        global.ETRbac.puede(usuario, 'Peticiones', 'crear') &&
+    const rol = global.ETRbac?.normal?.(usuario?.rol);
+    const moduloCaptura = rol === 'tecnico' ? 'Peticiones' : 'Peticiones de Coordinadores';
+    if (['tecnico','coordinador','coordinadorinfraestructura'].includes(rol) &&
+        global.ETRbac.puede(usuario, moduloCaptura, 'crear') &&
         global.ETRbac.puede(usuario, modulo, 'ver', peticion)) return true;
     return Boolean(global.ETRbac?.puede(usuarioActual(), modulo, 'editar', peticion));
   }
@@ -186,7 +188,7 @@
     if (!puedeAgregarPedido(p)) return fallo('No tienes permiso para agregar pedidos a esta petición.');
     if (normalizarUnidadValidacion(p.unidad) !== normalizarUnidadValidacion(payload.unidad) ||
         !['Pendiente','Revisado por almacen'].includes(p.estatus) || normalizarUnidadValidacion(p.estado_autorizacion) === 'rechazada') return fallo('La petición ya no está abierta para esta unidad.');
-    if (edicionSoloPropias()) {
+    if (edicionSoloPropias() && !['tecnico','coordinador','coordinadorinfraestructura'].includes(global.ETRbac?.normal?.(usuarioActual()?.rol))) {
       const propias = await consultarPropias(id);
       if (propias.error || !propias.data.includes(id)) return fallo('Solo puedes agregar pedidos a peticiones que tú creaste.');
     }
