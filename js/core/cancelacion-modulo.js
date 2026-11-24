@@ -17,6 +17,7 @@
   global.dispatchEvent(new Event('et-data-changed'));
  }
  function inicializar(modulo){
+  if(modulo==='Peticiones de Coordinadores' && ['coordinador','coordinadorinfraestructura'].includes(global.ETRbac?.normal(usuario()?.rol)))return;
   if(modulo==='Peticiones' && !global.ETRbac?.puede(usuario(),modulo,'solicitar_cancelacion'))return;
   const fuentes=tablas[modulo];if(!fuentes||!global.ETRbac?.puede(usuario(),modulo,'ver')||document.getElementById('cancelacionEnModulo'))return;
   const header=document.querySelector('.et-header-actions,.topbar,.et-module-header');if(!header)return;

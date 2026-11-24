@@ -14,9 +14,9 @@
   <script src="../js/core/theme.js"></script>
   <script src="../js/core/calendar-notifications.js"></script>
 <script src="../js/core/notifications-feed.js"></script>
-<script src="../js/core/cancelacion-modulo.js?v=2.0.170"></script>
+<script src="../js/core/cancelacion-modulo.js?v=2.0.193"></script>
 <script src="../js/core/layout.js?v=2.0.187"></script>
-  <script src="../js/services/peticiones.service.js?v=2.0.183"></script>
+  <script src="../js/services/peticiones.service.js?v=2.0.195"></script>
   <script src="../js/core/auth.js?v=2.0.168"></script>
   <style>
     .coordinadores-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
@@ -181,21 +181,22 @@
           ? '<button type="button" class="btn-small" onclick="cambiarEstado(\'' + p.id + '\',\'autorizada\')">Autorizar</button><button type="button" class="btn-secondary" onclick="cambiarEstado(\'' + p.id + '\',\'rechazada\')">Rechazar</button>'
           : "";
         if (ETPeticiones.puedeGestionarCoordinador(p, usuario)) {
-          acciones += '<button type="button" class="btn-secondary" data-editar="' + escapar(p.id) + '">Editar</button>' +
-            '<button type="button" class="btn-danger" data-borrar="' + escapar(p.id) + '">Borrar</button>';
+          acciones += '<button type="button" class="btn-secondary" data-editar="' + escapar(p.id) + '">Editar</button>';
+          if (ETRbac.puede(usuario, 'Peticiones de Coordinadores', 'eliminar', p)) acciones += '<button type="button" class="btn-danger" data-borrar="' + escapar(p.id) + '">Borrar</button>';
+        }
+        if (!p.rbac_cancelado && ETRbac.puede(usuario, 'Peticiones de Coordinadores', 'solicitar_cancelacion', p)) {
+          acciones += '<button type="button" class="btn-secondary" data-cancelar="' + escapar(p.id) + '">Solicitar cancelación</button>';
         }
         return "<tr><td>" + escapar(fecha(p.fecha)) + "</td><td><strong>" + escapar(p.unidad) + "</strong></td><td>" + escapar(p.peticion) + "</td><td>" + escapar(p.solicitante) + "</td><td>" + escapar(p.area) + "</td><td><span class=\"estado-autorizacion " + estado + "\">" + escapar(estado) + "</span></td><td><div class=\"coordinadores-actions\">" + acciones + "</div></td></tr>";
       }).join("");
     }
 
-    async function mostrarPeticionAbierta(unidad, error) {
-      await ETFeedback.seleccionar({
-        title: "Ya existe una petición abierta",
-        message: ETPeticiones.mensajePeticionAbierta(unidad, error?.peticionesAbiertas || []),
-        confirmLabel: "Entendido",
-        cancelLabel: "Cerrar"
-      });
-      document.getElementById("peticion")?.focus();
+    async function mostrarPeticionAbierta(payload, error) {
+      if (await ETPeticiones.ofrecerAgregarPedido(payload, error)) {
+        cerrarNuevaPeticion();
+        await cargar();
+        ETFeedback.toast("Pedido agregado a la petici?n existente", "success");
+      } else document.getElementById("peticion")?.focus();
     }
 
     async function guardar() {
@@ -225,7 +226,7 @@
       if (!payload.unidad || !payload.peticion || !payload.solicitante || !payload.area) { alert("Completa unidad, peticion, solicitante y area."); return; }
       const resultado = await ETPeticiones.crear(payload);
       if (resultado.error?.code === "PETICION_ABIERTA_UNIDAD") {
-        await mostrarPeticionAbierta(payload.unidad, resultado.error);
+        await mostrarPeticionAbierta(payload, resultado.error);
         return;
       }
       if (resultado.error) { alert("No se pudo enviar: " + resultado.error.message); return; }
@@ -251,6 +252,7 @@
 
     async function borrarPeticion(id, boton) {
       const p = peticiones.find(item => item.id === id);
+      if (!p || !ETRbac.puede(usuario, 'Peticiones de Coordinadores', 'eliminar', p)) return;
       if (!ETPeticiones.puedeGestionarCoordinador(p, usuario)) return;
       if (!confirm("Borrar la solicitud de la unidad " + p.unidad + "? Esta accion no se puede deshacer.")) return;
       boton.disabled = true;
@@ -262,11 +264,29 @@
       finally { boton.disabled = false; }
     }
 
+    async function solicitarCancelacion(id, boton) {
+      const p = peticiones.find(item => item.id === id);
+      if (!p || p.rbac_cancelado || !ETRbac.puede(usuario, 'Peticiones de Coordinadores', 'solicitar_cancelacion', p)) return;
+      const motivo = prompt('Motivo de la solicitud de cancelación (entre 5 y 1000 caracteres):');
+      if (motivo === null) return;
+      if (motivo.trim().length < 5 || motivo.trim().length > 1000) { alert('Escribe un motivo de entre 5 y 1000 caracteres.'); return; }
+      boton.disabled = true;
+      try {
+        const resultado = await supabaseClient.rpc('solicitar_cancelacion', { p_tabla: 'peticiones', p_registro: id, p_motivo: motivo.trim() });
+        if (resultado.error) throw resultado.error;
+        alert('Solicitud de cancelación enviada. Queda pendiente de aprobación.');
+        await cargar();
+      } catch (error) { alert('No se pudo solicitar la cancelación: ' + error.message); }
+      finally { boton.disabled = false; }
+    }
+
     tabla.addEventListener("click", event => {
       const editar = event.target.closest("[data-editar]");
       const borrar = event.target.closest("[data-borrar]");
+      const cancelar = event.target.closest("[data-cancelar]");
       if (editar) editarPeticion(editar.dataset.editar);
       if (borrar && !borrar.disabled) borrarPeticion(borrar.dataset.borrar, borrar);
+      if (cancelar && !cancelar.disabled) solicitarCancelacion(cancelar.dataset.cancelar, cancelar);
     });
 
     async function cambiarEstado(id, estado) {

@@ -60,10 +60,39 @@ function loadService(validationRows) {
   assert.equal(stock.calls.some(call => call[0] === 'ilike'), false, 'STOCK no debe ejecutar la validación');
 
   const main = fs.readFileSync('modulos/peticiones.html', 'utf8');
+  let row = {id:'existente',unidad:'3332',peticion:'Un buje',observaciones:'Urgente',estatus:'Pendiente',updated_at:'ayer',rbac_cancelado:false};
+  let permiso = true, conflictoEdicion = false, writes = [];
+  const appendWindow = {ETRbac:{puede:()=>permiso},supabaseClient:{from(){
+    let cambios, filtros=[];
+    const q={select(){return q;},eq(k,v){filtros.push([k,v]);return q;},is(k,v){filtros.push([k,v]);return q;},update(v){cambios=v;return q;},single(){
+      if (!cambios) return Promise.resolve({data:{...row},error:null});
+      writes.push({cambios,filtros});
+      return Promise.resolve(conflictoEdicion ? {error:{code:'PGRST116'}} : {data:{...row,...cambios},error:null});
+    }};return q;
+  }}};
+  vm.runInNewContext(fs.readFileSync('js/services/peticiones.service.js','utf8'),{window:appendWindow,localStorage:{getItem:()=>JSON.stringify({id:'autor'})}});
+  const agregar=appendWindow.ETPeticiones.agregarPedido;
+  const agregado=await agregar(row.id,{unidad:'3332',peticion:'Filtro de aire',observaciones:'Dos piezas',estatus:'Cerrado'});
+  assert.equal(agregado.data.peticion,'Un buje\nFiltro de aire');
+  assert.equal(agregado.data.observaciones,'Urgente\nDos piezas');
+  assert.equal(writes[0].cambios.estatus,undefined);
+  assert.ok(writes[0].filtros.some(([k,v])=>k==='peticion'&&v==='Un buje'));
+  assert.ok(writes[0].filtros.some(([k,v])=>k==='updated_at'&&v==='ayer'));
+  permiso=false;assert.ok((await agregar(row.id,{unidad:'3332',peticion:'Otro'})).error);
+  permiso=true;
+  assert.ok((await agregar(row.id,{unidad:'9999',peticion:'Otro'})).error);
+  assert.ok((await agregar(row.id,{unidad:'3332',peticion:'  '})).error);
+  row.rbac_cancelado=true;assert.ok((await agregar(row.id,{unidad:'3332',peticion:'Otro'})).error);
+  row.rbac_cancelado=false;row.estatus='Cerrado';assert.ok((await agregar(row.id,{unidad:'3332',peticion:'Otro'})).error);
+  assert.equal(writes.length,1);
+  row.estatus='Pendiente';conflictoEdicion=true;
+  assert.match((await agregar(row.id,{unidad:'3332',peticion:'Otro'})).error.message,/cambió/);
   const coordinadores = fs.readFileSync('modulos/peticiones-coordinadores.html', 'utf8');
   for (const source of [main, coordinadores]) {
     assert.match(source, /PETICION_ABIERTA_UNIDAD/);
     assert.match(source, /mostrarPeticionAbierta/);
+    assert.match(source, /ofrecerAgregarPedido/);
+    for(const script of source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) new vm.Script(script[1]);
   }
   console.log('Peticiones: bloqueo por unidad abierta, detalle y excepción de STOCK verificados.');
 })().catch(error => { console.error(error); process.exit(1); });

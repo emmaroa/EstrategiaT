@@ -137,7 +137,7 @@
 
     const resultado = await client
       .from("peticiones")
-      .select("id,fecha,unidad,peticion,estatus,observaciones,estado_autorizacion,created_at,rbac_cancelado")
+      .select("*")
       .ilike("unidad", unidadLimpia)
       .in("estatus", ["Pendiente", "Revisado por almacen"])
       .or("rbac_cancelado.eq.false,rbac_cancelado.is.null")
@@ -162,6 +162,70 @@
     return "Ya hay " + (abiertas.length === 1 ? "una petición abierta" : abiertas.length + " peticiones abiertas") +
       " para la unidad " + String(unidad || "").trim() + ".\n\nQué está pedido:\n" + detalle + adicionales +
       "\n\nSugerencia: agrega los nuevos elementos a la petición ya abierta en lugar de crear otra.";
+  }
+
+  function puedeAgregarPedido(peticion) {
+    if (!peticion || peticion.rbac_cancelado) return false;
+    const modulo = peticion.origen_peticion === 'coordinador' ? 'Peticiones de Coordinadores' : 'Peticiones';
+    const usuario = usuarioActual();
+    if (global.ETRbac?.normal?.(usuario?.rol) === 'tecnico' &&
+        global.ETRbac.puede(usuario, 'Peticiones', 'crear') &&
+        global.ETRbac.puede(usuario, modulo, 'ver', peticion)) return true;
+    return Boolean(global.ETRbac?.puede(usuarioActual(), modulo, 'editar', peticion));
+  }
+
+  async function agregarPedido(id, payload) {
+    const client = getClient();
+    const fallo = message => ({data:null,error:{message}});
+    if (!client) return fallo('Sin conexión');
+    const nuevo = String(payload?.peticion || '').trim();
+    if (!nuevo) return fallo('Escribe el nuevo pedido.');
+    const actual = await client.from('peticiones').select('*').eq('id', id).single();
+    if (actual.error) return actual;
+    const p = actual.data;
+    if (!puedeAgregarPedido(p)) return fallo('No tienes permiso para agregar pedidos a esta petición.');
+    if (normalizarUnidadValidacion(p.unidad) !== normalizarUnidadValidacion(payload.unidad) ||
+        !['Pendiente','Revisado por almacen'].includes(p.estatus) || normalizarUnidadValidacion(p.estado_autorizacion) === 'rechazada') return fallo('La petición ya no está abierta para esta unidad.');
+    if (edicionSoloPropias()) {
+      const propias = await consultarPropias(id);
+      if (propias.error || !propias.data.includes(id)) return fallo('Solo puedes agregar pedidos a peticiones que tú creaste.');
+    }
+    const unir = (anterior, adicional) => [anterior, String(adicional || '').trim()].filter(Boolean).join('\n');
+    const cambios = {peticion:unir(p.peticion,nuevo),observaciones:unir(p.observaciones,payload.observaciones) || null,updated_at:new Date().toISOString()};
+    let consulta = client.from('peticiones').update(cambios).eq('id', id);
+    // Comparar la versión leída evita perder pedidos agregados por otra persona.
+    for (const campo of ['peticion','observaciones','updated_at','estatus','estado_autorizacion','rbac_cancelado','unidad']) {
+      consulta = p[campo] == null ? consulta.is(campo,null) : consulta.eq(campo,p[campo]);
+    }
+    const resultado = await consulta.select().single();
+    if (resultado.error?.code === 'PGRST116') return fallo('La petición cambió mientras agregabas el pedido. Intenta nuevamente; tu captura se conserva.');
+    return resultado;
+  }
+
+  let agregandoPedido = false;
+  async function ofrecerAgregarPedido(payload, error) {
+    if (agregandoPedido) return false;
+    agregandoPedido = true;
+    try { return await confirmarAgregarPedido(payload, error); }
+    catch (error) { global.alert('No se pudo agregar el pedido: ' + error.message); return false; }
+    finally { agregandoPedido = false; }
+  }
+
+  async function confirmarAgregarPedido(payload, error) {
+    const abiertas = error?.peticionesAbiertas || [];
+    const editables = abiertas.filter(puedeAgregarPedido);
+    const seleccion = await global.ETFeedback.seleccionar({
+      title:'Ya existe una petición abierta',
+      message:mensajePeticionAbierta(payload.unidad, abiertas) + (editables.length ? '\n\nSe agregará:\n' + payload.peticion : '\n\nNo tienes permiso para modificar estas peticiones.'),
+      options:editables.map(p => ({value:p.id,label:[p.fecha,p.peticion].filter(Boolean).join(' · ')})),
+      label:'Petición a la que se agregará el pedido',
+      confirmLabel:editables.length ? 'Agregar a la petición existente' : 'Entendido',
+      cancelLabel:'Volver'
+    });
+    if (!seleccion || !editables.length) return false;
+    const resultado = await agregarPedido(seleccion,payload);
+    if (resultado.error) { global.alert('No se pudo agregar el pedido: ' + resultado.error.message); return false; }
+    return true;
   }
 
   async function crear(payload) {
@@ -234,6 +298,7 @@
   }
 
   function puedeGestionarCoordinador(peticion, usuario = usuarioActual()) {
+    if (!peticion || peticion.origen_peticion !== 'coordinador' || peticion.rbac_cancelado) return false;
     if(Number(usuario?.permisos_version)===2)return global.ETRbac.puede(usuario,'Peticiones de Coordinadores','editar',peticion);
     if (!usuario?.id || usuario.activo === false || peticion?.origen_peticion !== 'coordinador') return false;
     const rol = String(usuario.rol || usuario.rol_original || '').normalize('NFD')
@@ -322,6 +387,9 @@
   }
 
   global.ETPeticiones = {
+    puedeAgregarPedido,
+    agregarPedido,
+    ofrecerAgregarPedido,
     puedeGestionarCoordinador,
     actualizarCoordinador: (id, payload) => gestionarCoordinador(id, payload),
     eliminarCoordinador: id => gestionarCoordinador(id, null, true),

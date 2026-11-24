@@ -19,8 +19,24 @@ const api=context.window.ETPeticiones;
   assert.ok(writes[0].filters.some(([k,v])=>k==='creada_por_id'&&v==='autor'));
   await api.eliminarCoordinador(row.id);assert.equal(writes[1].op,'delete');assert.ok(writes[1].filters.some(([k,v])=>k==='origen_peticion'&&v==='coordinador'));
   row.origen_peticion='normal';assert.ok((await api.eliminarCoordinador(row.id)).error);assert.equal(writes.length,2);
+  const rbacContext={};
+  vm.runInNewContext(fs.readFileSync('js/core/rbac.js','utf8'),rbacContext);
+  context.window.ETRbac=rbacContext.ETRbac;
+  user.permisos_version=2;user.modulos_permitidos=['Peticiones de Coordinadores'];
+  row.origen_peticion='coordinador';
+  for(const rol of ['Coordinador','Coordinador Infraestructura']) {
+    user.rol=rol;
+    assert.equal(api.puedeGestionarCoordinador(row),true);
+    assert.equal(api.puedeGestionarCoordinador({...row,creada_por_id:'otro'}),false);
+    assert.equal(api.puedeGestionarCoordinador({...row,rbac_cancelado:true}),false);
+    assert.equal(api.puedeGestionarCoordinador(undefined),false);
+    assert.equal(context.window.ETRbac.puede(user,'Peticiones de Coordinadores','solicitar_cancelacion',row),true);
+    assert.equal(context.window.ETRbac.puede(user,'Peticiones de Coordinadores','solicitar_cancelacion',{...row,creada_por_id:'otro'}),false);
+    assert.ok((await api.eliminarCoordinador(row.id)).error);
+  }
   const html=fs.readFileSync('modulos/peticiones-coordinadores.html','utf8');
   for(const script of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))new vm.Script(script[1]);
   assert.ok(html.includes('data-editar'));assert.ok(html.includes('data-borrar'));assert.ok(html.includes('if (!confirm('));
+  assert.ok(html.includes('data-cancelar'));assert.ok(html.includes("rpc('solicitar_cancelacion'"));
   console.log('Coordinadores: edición propia, roles, permisos de módulo, borrado, autoría y autorización preservadas.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
