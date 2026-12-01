@@ -36,3 +36,18 @@ vm.runInContext(`
 assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.resumenDependencias())), [{dependencia:"Seguridad",total:1,taller:1,activas:0}]);
 assert.match(html, /<select id="tipoMovimiento"[^>]*>[\s\S]*?<option value="Ambos">Preventivo y correctivo<\/option><\/select>/);
 console.log("Control de Taller: áreas por coordinador, resumen y menú de movimientos verificados.");
+
+for(const rol of ['Coordinador','Coordinador Infraestructura']) {
+ for(const permisos_version of [1,2]) assert.strictEqual(ctx.accesoTodasAreasTaller({rol,permisos_version,id:'827cb6d4-5879-4a85-9fdf-b325f37250e6',activo:true}),false);
+}
+assert.deepStrictEqual(Array.from(ctx.obtenerAreasControl({areas_permitidas:[' ELÉCTRICAS ','gasolina','Inválida']})),['Electricas','Gasolina']);
+assert.deepStrictEqual(Array.from(ctx.obtenerAreasControl({areas_permitidas:null})),[]);
+const datosAreas={unidades:[{id:'e',numero_economico:'E1',combustible:'Eléctrico'},{id:'g',combustible:'Gasolina'},{id:'c',combustible:'Eléctrico',descripcion:'Recolector'}],ingresos:[{vehiculo_id:'e'},{vehiculo_id:'g'},{vehiculo_id:'c'}],pendientes:[{numero_economico:'E1',area:'Gasolina'},{area:'Gasolina'},{area:'Electricas',unidad_descripcion:'Recolector'}]};
+const electricas=ctx.filtrarDatosAreasTaller(datosAreas,['Electricas']);
+assert.deepStrictEqual(electricas.unidades.map(u=>u.id),['e']);
+assert.deepStrictEqual(electricas.ingresos.map(u=>u.vehiculo_id),['e']);
+assert.equal(electricas.pendientes.length,1);
+assert.equal(ctx.filtrarDatosAreasTaller(datosAreas,['Electricas','Gasolina']).ingresos.length,2);
+assert.equal(ctx.filtrarDatosAreasTaller(datosAreas,[]).ingresos.length,0);
+assert.equal(ctx.filtrarDatosAreasTaller(datosAreas,null).ingresos.length,3);
+assert.equal(datosAreas.ingresos.length,3,'El filtro conserva los datos para volver a Todas');

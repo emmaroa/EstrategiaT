@@ -2,7 +2,7 @@
   <meta name="robots" content="noindex, nofollow"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administración de Talleres | Control de Taller</title>
 <link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/design-system.css?v=20260820-3"><link rel="stylesheet" href="../css/control-taller.css?v=20260909-5"><link rel="stylesheet" href="../css/control-taller-pendientes.css?v=20260906-4">
 <script src="../js/vendor/-supabase-supabase-js.js"></script><script src="../js/core/supabase.js?v=2.0.170"></script><script src="../js/core/permissions.js?v=2.0.167"></script>
-  <script src="../js/core/rbac.js?v=2.0.184"></script><script src="../js/core/theme.js"></script><script src="../js/core/table-columns.js?v=2.0.112"></script>
+  <script src="../js/core/rbac.js?v=2.0.197"></script><script src="../js/core/theme.js"></script><script src="../js/core/table-columns.js?v=2.0.112"></script>
   <script src="../js/core/calendar-notifications.js?v=2.0.114"></script>
   <script src="../js/core/notifications-feed.js"></script>
 <script src="../js/core/cancelacion-modulo.js?v=2.0.170"></script>
@@ -13,6 +13,12 @@
 </head>
 <body class="dashboard-body"><aside class="sidebar"><div class="sidebar-logo"><div class="mini-logo">E</div><div><h3>Administración de Talleres</h3><small id="etModuleName">Control de Taller</small></div></div><nav id="etNav"></nav><button class="logout" id="etLogout">Cerrar sesión</button></aside>
 <main class="main-content"><header class="topbar"><div><h1 id="tituloControlArea">Control Área</h1><p id="subtituloControlArea">Entradas, salidas y seguimiento de servicios internos y foráneos.</p></div><div class="et-header-actions"><span id="etTemaContainer"></span><button class="btn-secondary" id="btnReporteDirector">Reporte Director</button><button class="btn-small" id="btnNuevoIngreso">+ Registrar ingreso</button></div></header>
+<section id="selectorAreasTaller" class="panel" hidden>
+<details><summary>Filtrar por áreas: <span id="resumenAreasTaller">Todas las áreas</span></summary>
+<p>Marca una o varias áreas para actualizar toda la vista.</p>
+<button type="button" id="todasAreasTaller" class="btn-secondary">Todas las áreas</button>
+<fieldset id="opcionesAreasTaller" aria-label="Áreas visibles" style="display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;padding:12px"></fieldset>
+</details></section>
 <section class="kpi-grid"><div class="kpi-card"><span>En taller</span><h2 id="kpiEnTaller">0</h2><p>Ingresos abiertos</p></div><div class="kpi-card"><span>Preventivos</span><h2 id="kpiPreventivos">0</h2><p>Servicios abiertos</p></div><div class="kpi-card"><span>Correctivos</span><h2 id="kpiCorrectivos">0</h2><p>Servicios abiertos</p></div><div class="kpi-card"><span>Más de 30 días</span><h2 id="kpiAtrasados">0</h2><p>Requieren seguimiento</p></div><div class="kpi-card"><span>Cotización pendiente</span><h2 id="kpiCotizaciones">0</h2><p>Por gestionar</p></div></section>
 
 <section class="panel" aria-labelledby="tituloIndicadoresArea">
@@ -62,5 +68,5 @@
 </dialog>
 <script src="../js/services/control-taller-kpis.js?v=20260909-6"></script>
 <script src="../js/services/control-taller-proveedores.js?v=20260906-1"></script>
-<script src="../js/services/control-taller-reporte.js?v=20260909-6"></script>
-<script src="../js/services/control-taller.js?v=2.0.185"></script></body></html>
+<script src="../js/services/control-taller-reporte.js?v=2.0.198"></script>
+<script src="../js/services/control-taller.js?v=2.0.198"></script></body></html>

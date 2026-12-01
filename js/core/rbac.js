@@ -95,7 +95,7 @@
       const actual=JSON.parse(root.localStorage.getItem('usuarioActivo')||'null');
       if(actual?.flujo_token!==previo.flujo_token)return;
       if(!r.data){volverAlLogin();return;}
-      const clave=u=>JSON.stringify([u.rol,u.activo,u.permisos_version,u.permisos_excepciones,u.modulos_permitidos,u.permisos_rol]);
+      const clave=u=>JSON.stringify([u.rol,u.activo,u.permisos_version,u.permisos_excepciones,u.modulos_permitidos,u.permisos_rol,u.areas_permitidas]);
       if(clave(previo)!==clave(r.data)){
         root.localStorage.setItem('usuarioActivo',JSON.stringify({...previo,...r.data}));
         root.location?.reload();

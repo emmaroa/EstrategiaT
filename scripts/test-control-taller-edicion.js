@@ -83,7 +83,7 @@ async function main() {
   await ctx.guardarSalidaTaller({preventDefault(){}});
   assert.equal(Object.hasOwn(guardado, 'descripcion'), false, 'Las notas vacías no alteran la descripción');
   usuario = {id:'827cb6d4-5879-4a85-9fdf-b325f37250e6', usuario:'gdavis', rol:'Coordinador', activo:true};
-  assert.equal(ctx.accesoTodasAreasTaller(usuario), true);
+  assert.equal(ctx.accesoTodasAreasTaller(usuario), false);
   assert.equal(ctx.accesoTodasAreasTaller({...usuario,id:'otro'}), false);
   assert.equal(ctx.accesoTodasAreasTaller({...usuario,activo:false}), false);
   consulta.eq = function(campo) {assert.notEqual(campo,'creado_por'); return this;};
