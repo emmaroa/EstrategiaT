@@ -2536,6 +2536,7 @@
   }
 
   function inicializar(moduloActivo) {
+    global.ETEjercicio?.inicializar();
     const usuario = JSON.parse(localStorage.getItem("usuarioActivo") || "null");
     if (!usuario || !global.ETPermissions) return;
 

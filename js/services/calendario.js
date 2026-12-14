@@ -3,8 +3,8 @@ let eventosCalendario = [];
 let ticketsCalendario = [];
 let usuariosCalendario = [];
 let destinatariosEventoSeleccionados = new Set();
-let fechaVisible = new Date();
-let fechaSeleccionada = new Date();
+let fechaVisible = window.ETEjercicio?.fecha() || new Date();
+let fechaSeleccionada = window.ETEjercicio?.fecha() || new Date();
 let eventoEditandoId = null;
 let eventoDetalleId = null;
 
@@ -36,7 +36,7 @@ function enlazarCalendario() {
   });
   document.getElementById("mesAnterior")?.addEventListener("click", function () { fechaVisible.setMonth(fechaVisible.getMonth() - 1); renderizarCalendario(); });
   document.getElementById("mesSiguiente")?.addEventListener("click", function () { fechaVisible.setMonth(fechaVisible.getMonth() + 1); renderizarCalendario(); });
-  document.getElementById("hoyCalendario")?.addEventListener("click", function () { fechaVisible = new Date(); fechaSeleccionada = new Date(); renderizarCalendario(); });
+  document.getElementById("hoyCalendario")?.addEventListener("click", function () { fechaVisible = window.ETEjercicio?.fecha() || new Date(); fechaSeleccionada = window.ETEjercicio?.fecha() || new Date(); renderizarCalendario(); });
   document.getElementById("btnNuevoEvento")?.addEventListener("click", function () { abrirEvento(); });
   document.getElementById("cerrarEvento")?.addEventListener("click", cerrarEvento);
   document.getElementById("cancelarEvento")?.addEventListener("click", cerrarEvento);

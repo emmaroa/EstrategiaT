@@ -8,7 +8,8 @@
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/design-system.css?v=20260819-14">
   <script src="../js/vendor/-supabase-supabase-js.js"></script>
-  <script src="../js/core/supabase.js?v=2.0.170"></script>
+  <script src="../js/core/ejercicio.js?v=2.0.201"></script>
+<script src="../js/core/supabase.js?v=2.0.201"></script>
   <script src="../js/core/permissions.js?v=2.0.167"></script>
   <script src="../js/core/rbac.js?v=2.0.170"></script>
   <script src="../js/core/theme.js"></script>
@@ -16,8 +17,8 @@
   <script src="../js/core/calendar-notifications.js?v=2.0.114"></script>
   <script src="../js/core/notifications-feed.js"></script>
 <script src="../js/core/cancelacion-modulo.js?v=2.0.170"></script>
-<script src="../js/core/layout.js?v=2.0.187"></script>
-  <script src="../js/services/tramites-administrativos.service.js"></script>
+<script src="../js/core/layout.js?v=2.0.201"></script>
+  <script src="../js/services/tramites-administrativos.service.js?v=2.0.204"></script>
   <script src="../js/core/auth.js?v=2.0.168"></script>
   <link rel="stylesheet" href="../css/reference-theme.css?v=20260927-1" media="screen">
 <meta name="referrer" content="strict-origin-when-cross-origin"><link rel="stylesheet" href="../css/privacy-accessibility.css?v=20260927-1"><script src="../js/core/privacy.js?v=20260928-1" defer></script><script src="../js/core/accessibility.js?v=20260927-1" defer></script>
@@ -77,7 +78,7 @@
       <div class="panel-header">
         <div>
           <h2>Catálogo de empleados</h2>
-          <p>Busca por número, nombre, departamento o puesto.</p>
+          <p>Busca por número, nombre, departamento, puesto o área de trabajo.</p>
         </div>
       </div>
 
@@ -99,6 +100,7 @@
               <th>Fecha de nacimiento</th>
               <th>Departamento</th>
               <th>Puesto</th>
+              <th>Área de trabajo</th>
               <th>Estado</th>
               <th>Acciones</th>
             </tr>
@@ -140,6 +142,10 @@
         <div class="input-group">
           <label for="editarPuesto">Puesto</label>
           <input type="text" id="editarPuesto">
+        </div>
+        <div class="input-group">
+          <label for="editarAreaTrabajo">Área de trabajo</label>
+          <select id="editarAreaTrabajo"></select>
         </div>
         <div class="input-group">
           <label for="editarEstadoEmpleado">Estado</label>
@@ -226,7 +232,8 @@
           empleado.nombre_completo,
           empleado.nombre,
           empleado.departamento,
-          empleado.puesto
+          empleado.puesto,
+          empleado.area_trabajo
         ].some(function (valor) {
           return String(valor || "").toLowerCase().includes(texto);
         });
@@ -243,7 +250,7 @@
       const tbody = $("tablaEmpleadosCatalogo");
       const filtrados = obtenerEmpleadosFiltrados();
       if (!filtrados.length) {
-        tbody.innerHTML = '<tr><td colspan="7">No se encontraron empleados.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8">No se encontraron empleados.</td></tr>';
       } else {
         tbody.innerHTML = filtrados.map(function (empleado) {
           const activo = empleado.activo !== false;
@@ -256,6 +263,7 @@
             "<td>" + escapar(formatearFecha(empleado.fecha_nac)) + "</td>" +
             "<td>" + escapar(empleado.departamento || "-") + "</td>" +
             "<td>" + escapar(empleado.puesto || "-") + "</td>" +
+            "<td>" + escapar(empleado.area_trabajo || "Sin asignar") + "</td>" +
             '<td><span class="badge ' + (activo ? "green" : "red") + '">' + (activo ? "Activo" : "Inactivo") + "</span></td>" +
             '<td><div class="action-grid">' + acciones + "</div></td>" +
           "</tr>";
@@ -285,6 +293,7 @@
       $("editarFechaNacimiento").value = String(empleado.fecha_nac || "").split("T")[0];
       $("editarDepartamento").value = empleado.departamento || "";
       $("editarPuesto").value = empleado.puesto || "";
+      $("editarAreaTrabajo").value = empleado.area_trabajo || "";
       $("editarDireccion").value = empleado.direccion || "";
       $("editarEstadoEmpleado").value = String(empleado.activo !== false);
       $("modalEditarEmpleado").classList.add("show");
@@ -321,6 +330,7 @@
         fecha_nac: $("editarFechaNacimiento").value || null,
         departamento: $("editarDepartamento").value.trim(),
         puesto: $("editarPuesto").value.trim(),
+        area_trabajo: $("editarAreaTrabajo").value || null,
         direccion: $("editarDireccion").value.trim(),
         activo: $("editarEstadoEmpleado").value === "true"
       });
@@ -346,6 +356,7 @@
     if (!puedeEditarEmpleados()) {
       $("btnGuardarEdicionEmpleado").style.display = "none";
     }
+    ETTramitesAdministrativos.opcionesAreaTrabajo($("editarAreaTrabajo"));
     cargarEmpleados();
   </script>
 </body>

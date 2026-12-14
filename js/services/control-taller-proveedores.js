@@ -1,8 +1,8 @@
 let catalogoProveedoresTaller=[];
 async function cargarProveedoresCapturaTaller(){
   const res=await cargarTodosTaller('proveedores','id,razon_social,activo,notas',{columna:'razon_social',ascendente:true});
-  if(res.error){console.error(res.error);return;}
-  catalogoProveedoresTaller=res.data.filter(p=>p.activo&&p.notas==='Catalogo Control de Taller');
+  if(res.error){catalogoProveedoresTaller=[];console.error(res.error);document.getElementById('mensajeNuevoProveedorTaller').textContent='No se pudo cargar el catálogo de proveedores. '+res.error.message;return;}
+  catalogoProveedoresTaller=res.data.filter(p=>p.activo);
   seleccionarProveedorTaller(document.getElementById('nombreTaller').value);
 }
 function seleccionarProveedorTaller(nombre=''){

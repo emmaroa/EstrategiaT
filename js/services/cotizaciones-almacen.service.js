@@ -236,6 +236,7 @@
   }
 
   global.ETCotizacionesAlmacen = {
+    completarClavesPresupuestales,
     listar,
     listarResumen,
     listarPorProveedor,
@@ -251,4 +252,34 @@
     actualizarDatosInternos,
     actualizarInterna
   };
+
+  async function completarClavesPresupuestales() {
+    const client=getClient();
+    if(!client)throw new Error('Sin conexión');
+    const perfil=await client.rpc('obtener_perfil_acceso');
+    if(perfil.error||!perfil.data)throw new Error('Inicia sesión para asignar las claves presupuestales.');
+    if(!global.ETRbac?.puede(perfil.data,'Gestión de Cotizaciones','editar'))throw new Error('No tienes permiso para asignar claves.');
+    const listado=await listar();if(listado.error)throw listado.error;
+    const unidades=[];
+    for(let desde=0;;desde+=1000){
+      const r=await client.from('parque_vehicular').select('*').order('id').range(desde,desde+999);
+      if(r.error)throw r.error;unidades.push(...r.data);if(r.data.length<1000)break;
+    }
+    const resumen={asignadas:0,reglaGeneral:0,pendientes:0,errores:[]};
+    for(const cotizacion of listado.data){
+      if(String(cotizacion.partida||'').trim())continue;
+      if(!global.ETRbac.puede(perfil.data,'Gestión de Cotizaciones','editar',cotizacion)){resumen.pendientes++;continue;}
+      const clave=normalizarClaveUnidad(cotizacion.unidad);
+      const matches=clave&&!['stock','0','sn'].includes(clave)?unidades.filter(u=>[u.numero_economico,u.numero_inventario,u.unidad_patrulla].some(v=>normalizarClaveUnidad(v)===clave)):[];
+      const clasificacion=global.ETDependenciasCotizaciones.completarFaltantes(cotizacion,matches.length===1?matches[0]:null);
+      let q=client.from('cotizaciones_almacen').update({partida:clasificacion.partida,updated_at:new Date().toISOString()}).eq('id',cotizacion.id);
+      for(const campo of ['partida','unidad','dependencia','materiales','observaciones','updated_at']){
+        const valor=cotizacion[campo];q=valor==null?q.is(campo,null):q.eq(campo,typeof valor==='object'?JSON.stringify(valor):valor);
+      }
+      const r=await q.select('id,partida');
+      if(r.error||r.data?.length!==1||r.data[0].partida!==clasificacion.partida){resumen.pendientes++;resumen.errores.push({folio:cotizacion.folio||cotizacion.id,motivo:r.error?.message||'El registro cambió; vuelve a intentar.'});continue;}
+      resumen.asignadas++;if(clasificacion.reglaGeneral)resumen.reglaGeneral++;
+    }
+    return resumen;
+  }
 })(window);

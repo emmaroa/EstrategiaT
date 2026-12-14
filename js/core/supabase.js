@@ -20,6 +20,9 @@
           if (new URL(destino, SUPABASE_URL).origin === SUPABASE_URL && !headers.get('apikey')) {
             headers.set('apikey', SUPABASE_KEY);
           }
+          if (global.ETEjercicio && new URL(destino, SUPABASE_URL).origin === SUPABASE_URL) {
+            headers.set('x-et-ejercicio', String(global.ETEjercicio.anio));
+          }
           try {
             const usuario = JSON.parse(localStorage.getItem('usuarioActivo') || 'null');
             if (new URL(destino, SUPABASE_URL).origin === SUPABASE_URL &&
@@ -48,7 +51,10 @@
               if(!permitido)return Promise.resolve(new Response(JSON.stringify({code:'42501',message:'No tienes permiso para '+accion+' en '+modulo+'. Usa Cancelar registro dentro del módulo si tienes permiso.'}),{status:403,headers:{'Content-Type':'application/json'}}));
             }
           }
-          return global.fetch(url, config).then(function (response) {
+          const envio=global.ETEjercicio?.esOperacion(destino)
+            ? global.ETEjercicio.validarServidor(SUPABASE_URL,headers).then(()=>global.fetch(url,config)).catch(error=>new Response(JSON.stringify({code:'ET_EJERCICIO',message:error.message}),{status:503,headers:{'Content-Type':'application/json'}}))
+            : global.fetch(url,config);
+          return envio.then(function (response) {
             const method = String(config.method || url?.method || 'GET').toUpperCase();
             if (response.ok && !['GET', 'HEAD', 'OPTIONS'].includes(method) &&
                 !/\/rest\/v1\/(notificaciones|auditoria)(?:\?|$)/.test(destino) &&
@@ -66,7 +72,7 @@
     SUPABASE_URL,
     SUPABASE_KEY,
     APP_NAME: "Administración de Talleres",
-    APP_VERSION: "2.0.198",
+    APP_VERSION: "2.0.204",
     PALETTE: {
       primary: "#FC712B",
       secondary: "#FD9319",

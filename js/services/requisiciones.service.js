@@ -15,7 +15,10 @@
 
   function getSupabaseRestHeaders() {
     const key = (global.ETConfig && global.ETConfig.SUPABASE_KEY) || "sb_publishable_f_1SKtetMWPSNmZ5eSRaOw_RYtHenaR";
+    const usuario=JSON.parse(global.localStorage?.getItem('usuarioActivo')||'null');
     return {
+      ...(global.ETEjercicio ? {'x-et-ejercicio':String(global.ETEjercicio.anio)} : {}),
+      ...(usuario?.flujo_token ? {'x-et-session-token':usuario.flujo_token} : {}),
       apikey: key,
       Authorization: "Bearer " + key,
       Accept: "application/json",
@@ -93,6 +96,7 @@
     }
 
     try {
+      if(global.ETEjercicio)await global.ETEjercicio.validarServidor(getSupabaseRestUrl().split('/rest/v1/')[0],getSupabaseRestHeaders());
       const response = await fetch(getSupabaseRestUrl() + "?select=*", {
         method: "GET",
         headers: getSupabaseRestHeaders()

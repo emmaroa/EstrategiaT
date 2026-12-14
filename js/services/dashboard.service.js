@@ -92,7 +92,7 @@
 
   function calcularKPIs(datos) {
     const ahora = new Date();
-    const anioActual = ahora.getFullYear().toString();
+    const anioActual = String(global.ETEjercicio?.anio || ahora.getFullYear());
     const mesActual = anioActual + "-" + String(ahora.getMonth() + 1).padStart(2, "0");
 
     const requisiciones = datos.requisiciones || [];

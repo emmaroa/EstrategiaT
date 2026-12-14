@@ -1,7 +1,7 @@
 function iniciarReporteTaller(){
   const hoy=fechaIsoLocal();
-  document.getElementById('reporteDesde').value=hoy.slice(0,7)+'-01';
-  document.getElementById('reporteHasta').value=hoy;
+  document.getElementById('reporteDesde').value=window.ETEjercicio?ETEjercicio.anio+'-01-01':hoy.slice(0,7)+'-01';
+  document.getElementById('reporteHasta').value=window.ETEjercicio && ETEjercicio.anio!==ETEjercicio.actual()?ETEjercicio.anio+'-12-31':hoy;
   document.getElementById('verReporteTaller').addEventListener('click',generarReporteTaller);
   document.getElementById('imprimirReporteTaller').addEventListener('click',()=>generarReporteTaller(true));
 }
@@ -32,7 +32,7 @@ function datosReporteTaller(unidades,ingresos,pendientes,filtros){
 function generarReporteTaller(imprimir=false){
   const filtros={desde:document.getElementById('reporteDesde').value,hasta:document.getElementById('reporteHasta').value,proveedor:document.getElementById('reporteProveedor').value,dependencia:document.getElementById('reporteDependencia').value};
   const error=document.getElementById('errorReporteTaller');
-  if(!filtros.desde||!filtros.hasta||filtros.desde>filtros.hasta||filtros.hasta>fechaIsoLocal()){error.textContent='Selecciona fechas válidas: inicio anterior al fin y fin no posterior a hoy.';return;}
+  if(!filtros.desde||!filtros.hasta||filtros.desde>filtros.hasta||filtros.hasta>(window.ETEjercicio && ETEjercicio.anio!==ETEjercicio.actual()?ETEjercicio.anio+'-12-31':fechaIsoLocal())){error.textContent='Selecciona fechas válidas: inicio anterior al fin y fin no posterior a hoy.';return;}
   error.textContent='';
   const d=datosReporteTaller(unidadesTaller,ingresosTaller,pendientesTaller,filtros),e=escTaller;
   const prioritarios=d.abiertos.filter(i=>diasEnTaller(i)>30||estadoVisualTaller(i).clase==='baja'||['Pendiente','Solicitada'].includes(i.estatus_cotizacion));

@@ -2,6 +2,11 @@
  * Servicio CRUD - Tramites Administrativos
  */
 (function (global) {
+  const areasTrabajo = Object.freeze(['Administrativo','Recepción Vehicular','Coordinadores','Almacén','Llantera','Diésel','Gasolina','Motos','Lubricación','Unidades eléctricas']);
+  function opcionesAreaTrabajo(select) {
+    select.replaceChildren(new Option('Sin asignar', ''));
+    areasTrabajo.forEach(area => select.add(new Option(area, area)));
+  }
   function getClient() {
     return global.supabaseClient || null;
   }
@@ -41,6 +46,7 @@
   }
 
   async function crearEmpleado(payload) {
+    if (payload.area_trabajo && !areasTrabajo.includes(payload.area_trabajo)) return {data:null,error:{message:'Selecciona un área de trabajo válida.'}};
     const client = getClient();
     if (!client) return { data: null, error: { message: "Sin conexion" } };
 
@@ -51,6 +57,7 @@
       direccion: texto(payload.direccion || ""),
       departamento: texto(payload.departamento || ""),
       puesto: texto(payload.puesto || ""),
+      ...(Object.hasOwn(payload,'area_trabajo') ? {area_trabajo:payload.area_trabajo || null} : {}),
       activo: payload.activo !== false,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
@@ -64,6 +71,7 @@
   }
 
   async function actualizarEmpleado(id, payload) {
+    if (payload.area_trabajo && !areasTrabajo.includes(payload.area_trabajo)) return {data:null,error:{message:'Selecciona un área de trabajo válida.'}};
     const client = getClient();
     if (!client || !id) return { data: null, error: { message: "Sin conexion" } };
 
@@ -74,6 +82,7 @@
       direccion: texto(payload.direccion || ""),
       departamento: texto(payload.departamento || ""),
       puesto: texto(payload.puesto || ""),
+      ...(Object.hasOwn(payload,'area_trabajo') ? {area_trabajo:payload.area_trabajo || null} : {}),
       activo: payload.activo !== false,
       updated_at: new Date().toISOString()
     };
@@ -200,6 +209,8 @@
   }
 
   global.ETTramitesAdministrativos = {
+    areasTrabajo,
+    opcionesAreaTrabajo,
     buscarEmpleado,
     listarEmpleados,
     crearEmpleado,
