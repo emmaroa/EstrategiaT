@@ -1,6 +1,7 @@
 (function(global){
  'use strict';
  const clave='et-ejercicio-activo';
+ const ejercicios=[2026,2027];
  const operaciones=new Set(['peticiones','cotizaciones_almacen','requis_siif','oc_siif','sp_siif','requisiciones','requisiciones_siif','importaciones_siif','acuerdos','acuerdos_historial','eventos_calendario','ingresos_taller','ingresos_taller_pendientes','ordenes_trabajo','inventario_movimientos','vales','tramites_administrativos','periodos_tiempo_extra','tiempo_extra_empleados','tiempo_extra_detalles','cotizaciones_xml','cotizaciones_xml_conceptos','cotizaciones_xml_origen','solicitudes_compra','cotizaciones','ordenes_compra','notificaciones','auditoria','historial_kilometraje','historial_combustible','historial_llantas','mantenimiento_programado','flujo_tramites_siif','flujo_tramites_siif_historial','orden_trabajo_historial','orden_trabajo_labor','seguimiento_siif','reporte_control_area_unidades','reporte_control_area_dependencias','reporte_control_area_talleres','reporte_control_area_modelos','kardex_inventario']);
  const rpcOperaciones=new Set(['consultar_flujo_siif','historial_flujo_siif','mover_flujo_siif','listar_cotizaciones_xml','guardar_cotizacion_xml','historial_vale','registrar_movimiento_inventario','eliminar_ingreso_taller','solicitar_cancelacion','resolver_cancelacion','cancelar_registro_modulo']);
  operaciones.add('solicitudes_cancelacion');
@@ -15,10 +16,10 @@
   return comprobacion;
  }
  function actual(){return Number(new Intl.DateTimeFormat('en',{timeZone:'America/Hermosillo',year:'numeric'}).format(new Date()));}
- function valido(anio){return Number.isInteger(Number(anio))&&Number(anio)>=2000&&Number(anio)<=actual()+1;}
+ function valido(anio){return ejercicios.includes(Number(anio));}
  function seleccionado(){
   try{const guardado=JSON.parse(global.localStorage.getItem(clave)||'null');if(guardado?.calendario===actual()&&valido(guardado.anio))return Number(guardado.anio);}catch(_){}
-  return actual();
+  return valido(actual())?actual():ejercicios[ejercicios.length-1];
  }
  // Cada documento conserva su ejercicio. Otra pestaña no cambia una escritura en curso.
  const anio=seleccionado();
@@ -38,7 +39,7 @@
   const label=document.createElement('label');label.id='selectorEjercicioGlobal';label.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap';
   const texto=document.createElement('span');texto.textContent='Ejercicio';
   const select=document.createElement('select');select.id='ejercicioGlobal';select.setAttribute('aria-label','Ejercicio de todos los módulos');
-  for(let year=actual()+1;year>=2000;year--){const option=document.createElement('option');option.value=String(year);option.textContent=String(year);select.append(option);}
+  for(const year of ejercicios){const option=document.createElement('option');option.value=String(year);option.textContent=String(year);select.append(option);}
   select.value=String(anio);
   select.addEventListener('change',()=>elegir(select.value));
   label.append(texto,select);host.append(label);
