@@ -129,6 +129,13 @@
       unidad.includes("stoc") || unidad.includes("stok");
   }
 
+  const avisoStock = 'Las peticiones de STOCK las hará el jefe de Almacén. Solicita tu pedido con él.';
+  function puedeCrearStock(usuario = usuarioActual(), instante = new Date()) {
+    if (instante.getTime() < Date.parse('2026-12-16T00:00:00-07:00')) return true;
+    const rol = normalizarUnidadValidacion(usuario?.rol || usuario?.rol_original);
+    return usuario?.activo !== false && ['jefedealmacen','admin','administradordelsistema','superadmin'].includes(rol);
+  }
+
   async function buscarAbiertasPorUnidad(unidad) {
     const client = getClient();
     const unidadLimpia = String(unidad || "").trim();
@@ -231,6 +238,7 @@
   }
 
   async function crear(payload) {
+    if (esUnidadStock(payload?.unidad) && !puedeCrearStock()) return {data:null,error:{message:avisoStock}};
     const client = getClient();
     if (!client) return { data: null, error: { message: "Sin conexión" } };
 
@@ -389,6 +397,7 @@
   }
 
   global.ETPeticiones = {
+    puedeCrearStock, avisoStock,
     puedeAgregarPedido,
     agregarPedido,
     ofrecerAgregarPedido,

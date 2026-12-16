@@ -103,7 +103,7 @@
   <script src="../js/core/notifications-feed.js"></script>
 <script src="../js/core/cancelacion-modulo.js?v=2.0.173"></script>
 <script src="../js/core/layout.js?v=2.0.201"></script>
-  <script src="../js/services/peticiones.service.js?v=2.0.196"></script>
+  <script src="../js/services/peticiones.service.js?v=2.0.206"></script>
   <script src="../js/services/cotizaciones-almacen.service.js?v=2.0.199"></script>
   <script src="../js/services/dependencias-cotizaciones.js"></script>
   <script src="../js/core/auth.js?v=2.0.168"></script>
@@ -1287,6 +1287,10 @@
       if (!idEditando && !puedeAccionPeticion("crear")) return;
       if (idEditando && !puedeAccionPeticion("editar")) return;
       const unidadCapturada = unidadInput.value.trim();
+      if (!idEditando && esPeticionStock(unidadCapturada) && !ETPeticiones.puedeCrearStock()) {
+        infoUnidadPeticion.textContent = ETPeticiones.avisoStock;
+        alert(ETPeticiones.avisoStock); return;
+      }
       let unidadEncontrada = null;
       if (esCoordinadorInfraestructuraPeticion() && esPeticionStock(unidadCapturada)) {
         alert("Este rol solo puede capturar unidades de la dependencia de Infraestructura.");
@@ -2748,7 +2752,7 @@
       if (esPeticionStock(valor)) {
         unidadInput.value = "STOCK";
         dependenciaInput.value = DEPENDENCIA_STOCK;
-        infoUnidadPeticion.textContent = "Peticion para stock de almacen.";
+        infoUnidadPeticion.textContent = ETPeticiones.puedeCrearStock() ? "Peticion para stock de almacen." : ETPeticiones.avisoStock;
         return;
       }
 
